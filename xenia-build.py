@@ -834,7 +834,10 @@ def run_ios_xcode_configure(config=None, development_team=None):
     if not ensure_ios_xcode_developer_dir():
         return 1
     configuration_types = config.title() if config else "Checked;Debug;Release"
-    extra_cmake_args = []
+    extra_cmake_args = [
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=17.0",
+        "-DXENIA_ENABLE_LTO=OFF",
+    ]
     if development_team:
         extra_cmake_args += [
             f"-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM={development_team}",

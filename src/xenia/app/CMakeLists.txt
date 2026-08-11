@@ -11,6 +11,7 @@ if(XE_PLATFORM_IOS)
   # fixed (released Xcode / newer macOS).
   add_executable(xenia-app MACOSX_BUNDLE
     ${CMAKE_CURRENT_SOURCE_DIR}/xenia_main_ios.mm
+    ${CMAKE_CURRENT_SOURCE_DIR}/ios_quick_exit_compat.cc
     ${PROJECT_SOURCE_DIR}/src/xenia/ui/ios/app/windowed_app_main_ios.mm
   )
   set_target_properties(xenia-app PROPERTIES

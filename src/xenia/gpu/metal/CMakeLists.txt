@@ -92,6 +92,13 @@ if(APPLE)
   if(XE_METAL_SHADER_DEBUG_INFO)
     list(APPEND _metal_shader_args --metal-debug)
   endif()
+  if(XE_PLATFORM_IOS)
+    list(APPEND _metal_shader_args
+      --metal-sdk iphoneos
+      --metal-std ios-metal2.3
+      --metal-min-version-flag "-miphoneos-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+      --metal-target "air64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}.0")
+  endif()
   set(_direct_host_resolve_generated_root "${PROJECT_BINARY_DIR}/generated")
   set(_direct_host_resolve_bytecode_dir
       "${_direct_host_resolve_generated_root}/xenia/gpu/shaders/bytecode/metal")

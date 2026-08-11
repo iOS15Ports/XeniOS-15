@@ -422,6 +422,11 @@ int main(int argc, char** argv) {
   std::string metal_std = "macos-metal2.4";
   std::string metal_min_version_flag =
       std::string("-mmacosx-version-min=") + XE_METAL_MIN_OS;
+  // Optional explicit AIR target triple. Newer Metal toolchains default to a
+  // versioned air64_v<NN> triple (e.g. air64_v26-apple-ios17.0.0) that older
+  // iOS Metal runtimes reject. Pass e.g. air64-apple-ios17.0.0 to emit the
+  // plain unversioned AIR target old runtimes accept.
+  std::string metal_target;
 #endif
   std::string depfile_path;
   std::vector<ShaderDefine> defines;
@@ -467,6 +472,15 @@ int main(int argc, char** argv) {
       }
 #ifdef XE_SHADER_CC_METAL
       metal_min_version_flag = argv[arg_idx + 1];
+#endif
+      arg_idx += 2;
+    } else if (std::strcmp(argv[arg_idx], "--metal-target") == 0) {
+      if (arg_idx + 1 >= argc) {
+        std::fprintf(stderr, "--metal-target requires a target triple\n");
+        return 1;
+      }
+#ifdef XE_SHADER_CC_METAL
+      metal_target = argv[arg_idx + 1];
 #endif
       arg_idx += 2;
     } else if (std::strcmp(argv[arg_idx], "--dxbc") == 0) {
@@ -515,6 +529,7 @@ int main(int argc, char** argv) {
                  "[--define <name=value>] [--identifier <name>] "
                  "[--metal-sdk <sdk>] [--metal-std <std>] "
                  "[--metal-min-version-flag <flag>] "
+                 "[--metal-target <triple>] "
                  "<input> <output>\n",
                  argv[0]);
     return 1;
@@ -557,6 +572,13 @@ int main(int argc, char** argv) {
         "SHADING_LANGUAGE_MSL_XE=1",
         "-w",
     };
+    if (!metal_target.empty()) {
+      // Force an explicit AIR target triple (e.g. air64-apple-ios17.0.0).
+      metal_cmd.push_back("-Xclang");
+      metal_cmd.push_back("-triple");
+      metal_cmd.push_back("-Xclang");
+      metal_cmd.push_back(metal_target);
+    }
     if (metal_debug) {
       // Record preprocessed MSL source and line tables into the AIR/metallib
       // so Xcode's GPU trace can show source + per-line cost for these

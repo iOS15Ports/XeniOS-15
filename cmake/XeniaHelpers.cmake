@@ -341,7 +341,8 @@ function(xe_shader_rules_metal target shader_dir)
     list(APPEND _metal_args
       --metal-sdk iphoneos
       --metal-std ios-metal2.3
-      --metal-min-version-flag "-miphoneos-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+      --metal-min-version-flag "-miphoneos-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+      --metal-target "air64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}.0")
   endif()
   set(_outputs)
   file(MAKE_DIRECTORY "${_bytecode_dir}")

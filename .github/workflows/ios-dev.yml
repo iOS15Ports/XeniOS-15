@@ -1,0 +1,109 @@
+name: iOS dev
+
+# XeniOS-15: rolling iOS 15.6 dev build. Publishes only the .ipa to the
+# rolling "dev" prerelease. Based on the ios17-preview baseline; deployment
+# target 15.6 (AIR target derives from it: air64-apple-ios15.6.0), MetalFX
+# is macOS-only in this codebase and never linked on iOS.
+on:
+  push:
+    branches:
+      - "dev"
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "ios-dev-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Build iOS 15.6 dev ipa
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Apple build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          retry() {
+            local attempts=0
+            until "$@"; do
+              attempts=$((attempts + 1))
+              if [ "$attempts" -ge 5 ]; then
+                return 1
+              fi
+              sleep 5
+            done
+          }
+          brew install ninja
+          retry git submodule update --init --depth=1 --recursive -j"$(sysctl -n hw.ncpu)"
+          retry git -C third_party/DirectXShaderCompiler submodule update --init --depth=1 \
+            external/SPIRV-Headers external/SPIRV-Tools
+          ./xenia-build.py fetchdata
+
+      - name: Select Xcode 26.3 if available
+        shell: bash
+        run: |
+          if [ -d /Applications/Xcode_26.3.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          fi
+          xcodebuild -version
+
+      - name: Build iOS ipa
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tools/build_apple_release.sh \
+            --channel preview \
+            --ios-min 15.6 \
+            --ios-bundle-id com.icey9527.xenios15 \
+            --skip-macos-arm64 \
+            --skip-macos-x86_64 \
+            --skip-macos-universal
+          test -f scratch/artifacts/xenios_ios_iphone_ipad.ipa
+          cp scratch/artifacts/xenios_ios_iphone_ipad.ipa XeniOS-15-dev.ipa
+          ls -l XeniOS-15-dev.ipa
+
+      - name: Verify MinimumOSVersion
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/ipa-check && mkdir -p /tmp/ipa-check
+          unzip -q XeniOS-15-dev.ipa -d /tmp/ipa-check
+          app=$(find /tmp/ipa-check/Payload -maxdepth 1 -name '*.app' -print -quit)
+          echo "app: $app"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist" || true
+          exe="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          otool -l "$exe" | grep -A3 LC_BUILD_VERSION | head -20
+
+      - name: Publish rolling dev prerelease (ipa only)
+        if: github.ref == 'refs/heads/dev'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view dev >/dev/null 2>&1; then
+            gh release create dev --prerelease --title "dev" \
+              --notes "XeniOS-15 rolling dev build (iOS 15.6). TrollStore + JIT required."
+          fi
+          gh release upload dev XeniOS-15-dev.ipa --clobber
+          # Keep only the .ipa asset.
+          for asset in $(gh release view dev --json assets --jq '.assets[].name'); do
+            if [ "$asset" != "XeniOS-15-dev.ipa" ]; then
+              gh release delete-asset dev "$asset" --yes
+            fi
+          done
+          gh release view dev --json assets --jq '.assets[] | "\(.name) \(.size)"'

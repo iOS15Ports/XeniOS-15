@@ -835,7 +835,7 @@ def run_ios_xcode_configure(config=None, development_team=None):
         return 1
     configuration_types = config.title() if config else "Checked;Debug;Release"
     extra_cmake_args = [
-        "-DCMAKE_OSX_DEPLOYMENT_TARGET=17.0",
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=15.6",
         "-DXENIA_ENABLE_LTO=OFF",
     ]
     if development_team:

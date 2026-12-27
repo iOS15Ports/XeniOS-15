@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build-ios:
     name: Build iOS 15.6 dev ipa
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4

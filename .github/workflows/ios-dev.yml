@@ -24,8 +24,11 @@ concurrency:
 jobs:
   build-ios:
     name: Build iOS 15.6 dev ipa
-    runs-on: macos-26
-    timeout-minutes: 240
+    # Intel runner: macos-15/macos-26 (arm64) jobs were queue-cancelled
+    # after 15m without a runner (runs 52149764173, 52153858767).
+    # build_apple_release.sh cross-compiles iOS arm64 from an Intel host.
+    runs-on: macos-26-intel
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
